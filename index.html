@@ -858,8 +858,9 @@ function toast(msg, isError) {
 function valorPorExtenso(valorStr) {
   const limpo = String(valorStr).replace(/[^\d,\.]/g, '').replace(',', '.');
   const num = parseFloat(limpo);
-  if (isNaN(num)) return '';
+  if (isNaN(num) || num <= 0) return '';
 
+  // Arrays para números por extenso
   const unidades = ['', 'UM', 'DOIS', 'TRÊS', 'QUATRO', 'CINCO', 'SEIS', 'SETE', 'OITO', 'NOVE',
     'DEZ', 'ONZE', 'DOZE', 'TREZE', 'QUATORZE', 'QUINZE', 'DEZESSEIS', 'DEZESSETE', 'DEZOITO', 'DEZENOVE'];
   const dezenas = ['', '', 'VINTE', 'TRINTA', 'QUARENTA', 'CINQUENTA', 'SESSENTA', 'SETENTA', 'OITENTA', 'NOVENTA'];
@@ -881,21 +882,48 @@ function valorPorExtenso(valorStr) {
     return r;
   }
 
-  const inteiro = Math.floor(num);
+  // Separa parte inteira e centavos
+  const valorStrNum = num.toFixed(2);
+  const partes = valorStrNum.split('.');
+  const inteiro = parseInt(partes[0]);
+  const centavos = parseInt(partes[1]);
+
   let resultado = '';
-  const milhares = Math.floor(inteiro / 1000);
-  const resto = inteiro % 1000;
 
-  if (milhares > 0) {
-    resultado += grupos(milhares) + ' MIL';
-    if (resto > 0) resultado += ' E ';
+  // --- Parte inteira ---
+  if (inteiro > 0) {
+    const milhares = Math.floor(inteiro / 1000);
+    const resto = inteiro % 1000;
+    if (milhares > 0) {
+      resultado += grupos(milhares) + ' MIL';
+      if (resto > 0) resultado += ' E ';
+    }
+    if (resto > 0) resultado += grupos(resto);
+    resultado += inteiro === 1 ? ' REAL' : ' REAIS';
+  } else {
+    resultado = 'ZERO REAIS';
   }
-  if (resto > 0) resultado += grupos(resto);
-  if (inteiro === 0) resultado = 'ZERO';
 
-  return resultado + (inteiro === 1 ? ' REAL' : ' REAIS');
+  // --- Centavos ---
+  if (centavos > 0) {
+    resultado += ' E ';
+    if (centavos === 1) {
+      resultado += 'UM CENTAVO';
+    } else if (centavos < 20) {
+      resultado += unidades[centavos] + ' CENTAVOS';
+    } else {
+      const d = Math.floor(centavos / 10);
+      const u = centavos % 10;
+      if (u === 0) {
+        resultado += dezenas[d] + ' CENTAVOS';
+      } else {
+        resultado += dezenas[d] + ' E ' + unidades[u] + ' CENTAVOS';
+      }
+    }
+  }
+
+  return resultado;
 }
-
 // ============================================================
 // PREVIEW
 // ============================================================
