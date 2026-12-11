@@ -5,6 +5,10 @@ const SUPABASE_URL = 'https://ghioifouqhrcrskkhywz.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdoaW9pZm91cWhyY3Jza2toeXd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0MzA5OTQsImV4cCI6MjA4OTAwNjk5NH0.npZ-CBnrzl88NSCUy1th1Akij5WjTRoURPMGqexAW2s';
 // ============================================================
 
+// ⚠️ ADMINISTRADOR — troque pelo e-mail da conta que poderá gerenciar usuários.
+// (O mesmo e-mail deve estar na Edge Function `admin-usuarios`.)
+const ADMIN_EMAIL = 'williancarlos97@gmail.com';
+
 const { createClient } = supabase;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -23,7 +27,16 @@ async function login() {
   if (error) { document.getElementById('auth-error').textContent = 'E-mail ou senha incorretos.'; return; }
   currentUser = data.user; iniciarApp();
 }
-async function logout() { await sb.auth.signOut(); document.getElementById('app-screen').style.display='none'; document.getElementById('auth-screen').style.display='flex'; }
+async function logout() {
+  await sb.auth.signOut();
+  // Sai da tela de usuários e limpa os dados antes de trocar de conta
+  if (document.getElementById('page-usuarios').classList.contains('active')) showPage('dashboard', document.querySelector('.nav-item'));
+  _usuariosLista = [];
+  const uc = document.getElementById('usuarios-content'); if (uc) uc.innerHTML = '';
+  const nu = document.getElementById('nav-usuarios'); if (nu) nu.style.display = 'none';
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+}
 async function checkSession() { const { data } = await sb.auth.getSession(); if (data.session) { currentUser = data.session.user; iniciarApp(); } }
 function iniciarApp() {
   const email = currentUser.email;
@@ -31,10 +44,14 @@ function iniciarApp() {
   document.getElementById('user-name-display').textContent = email.split('@')[0];
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
+  // Menu "⚙ Usuários" visível apenas para o administrador
+  const navUsuarios = document.getElementById('nav-usuarios');
+  if (navUsuarios) navUsuarios.style.display = isAdmin() ? '' : 'none';
   carregarSetores(); carregarDashboard(); carregarHistorico(); carregarCadastros();
 }
 
 function showPage(id, el) {
+  if (id === 'usuarios' && !isAdmin()) return; // proteção extra no front (a segurança real está na Edge Function)
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + id).classList.add('active');
@@ -42,6 +59,7 @@ function showPage(id, el) {
   if (id === 'historico') carregarHistorico();
   if (id === 'dashboard') carregarDashboard();
   if (id === 'funcionarios') carregarCadastros();
+  if (id === 'usuarios') carregarUsuarios();
   if (id === 'novo') {
     funcionarios = [];
     renderFuncs();
@@ -1132,6 +1150,161 @@ async function reimprimirRecibo(r) {
     toast('Erro ao gerar PDF: ' + e.message, true);
   }
 }
+
+// ============================================================
+// USUÁRIOS (somente administrador) — Edge Function `admin-usuarios`
+// ============================================================
+let _usuariosLista = [];
+let _criandoUsuario = false;
+
+function isAdmin() {
+  return !!(currentUser && currentUser.email &&
+    currentUser.email.toLowerCase() === String(ADMIN_EMAIL).toLowerCase());
+}
+
+// Chama a Edge Function com o access_token da sessão atual
+async function chamarAdminUsuarios(payload) {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Sessão expirada. Faça login novamente.');
+  let resp;
+  try {
+    resp = await fetch(SUPABASE_URL + '/functions/v1/admin-usuarios', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + session.access_token,
+        'apikey': SUPABASE_KEY
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    throw new Error('Não foi possível contatar a função admin-usuarios. Verifique se ela foi publicada.');
+  }
+  let json = {};
+  try { json = await resp.json(); } catch (_) {}
+  if (!resp.ok) throw new Error(json.error || json.message || ('Erro ' + resp.status));
+  return json;
+}
+
+function _fmtDataHora(iso) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+async function carregarUsuarios() {
+  if (!isAdmin()) return;
+  const el = document.getElementById('usuarios-content');
+  if (!el) return;
+  el.innerHTML = '<div class="loading"><div class="spinner"></div> Carregando...</div>';
+  try {
+    const res = await chamarAdminUsuarios({ action: 'list' });
+    _usuariosLista = res.users || [];
+    renderUsuarios();
+  } catch (e) {
+    console.error('Erro ao carregar usuários:', e);
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚙</div><p>Não foi possível carregar os usuários.<br>' + _escHtml(e.message) + '</p></div>';
+    toast(e.message, true);
+  }
+}
+
+function renderUsuarios() {
+  const el = document.getElementById('usuarios-content');
+  const qtd = document.getElementById('u-qtd');
+  if (qtd) qtd.textContent = _usuariosLista.length;
+  if (!el) return;
+  if (!_usuariosLista.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">⚙</div><p>Nenhum usuário cadastrado.</p></div>';
+    return;
+  }
+  const meuId = currentUser ? currentUser.id : null;
+  el.innerHTML =
+    '<table class="hist-table"><thead><tr>' +
+    '<th>E-mail</th><th>Criado em</th><th>Último acesso</th><th style="width:120px"></th>' +
+    '</tr></thead><tbody>' +
+    _usuariosLista.map(u => {
+      const souEu = u.id === meuId;
+      const criado = _fmtDataHora(u.created_at) || '–';
+      const acesso = _fmtDataHora(u.last_sign_in_at) || '<span style="color:var(--text3)">Nunca acessou</span>';
+      const acao = souEu
+        ? '<span style="font-size:12px;color:var(--text3)">Conta atual</span>'
+        : '<button class="btn btn-danger btn-sm" onclick="excluirUsuario(\'' + _escHtml(u.id) + '\')">Excluir</button>';
+      return '<tr><td>' + _escHtml(u.email) + (souEu ? '<span class="badge-voce">Você</span>' : '') + '</td>' +
+        '<td>' + criado + '</td><td>' + acesso + '</td><td>' + acao + '</td></tr>';
+    }).join('') +
+    '</tbody></table>';
+}
+
+async function criarUsuario() {
+  if (!isAdmin() || _criandoUsuario) return;
+  const emailEl = document.getElementById('u-email');
+  const senhaEl = document.getElementById('u-senha');
+  const erro = document.getElementById('u-erro');
+  const btn = document.getElementById('u-btn-criar');
+  const email = emailEl.value.trim().toLowerCase();
+  const senha = senhaEl.value;
+  erro.textContent = '';
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { erro.textContent = 'Informe um e-mail válido.'; emailEl.focus(); return; }
+  if (senha.length < 6) { erro.textContent = 'A senha deve ter no mínimo 6 caracteres.'; senhaEl.focus(); return; }
+
+  _criandoUsuario = true;
+  btn.disabled = true;
+  btn.textContent = 'Criando...';
+  try {
+    await chamarAdminUsuarios({ action: 'create', email, password: senha });
+    toast('Usuário "' + email + '" criado com sucesso!');
+    emailEl.value = '';
+    senhaEl.value = '';
+    // volta a senha para o modo oculto
+    senhaEl.type = 'password';
+    const eye = document.getElementById('u-eye');
+    if (eye) { eye.classList.remove('is-on'); eye.setAttribute('aria-label', 'Mostrar senha'); }
+    await carregarUsuarios();
+  } catch (e) {
+    erro.textContent = e.message;
+    toast(e.message, true);
+  } finally {
+    _criandoUsuario = false;
+    btn.disabled = false;
+    btn.textContent = '+ Criar usuário';
+  }
+}
+
+function excluirUsuario(userId) {
+  if (!isAdmin()) return;
+  if (currentUser && userId === currentUser.id) { toast('Você não pode excluir a própria conta.', true); return; }
+  const u = _usuariosLista.find(x => x.id === userId);
+  const nome = u ? u.email : 'este usuário';
+  confirmar('Excluir usuário', 'Deseja excluir o usuário "' + nome + '"? Ele perderá o acesso ao sistema imediatamente. Esta ação não pode ser desfeita.', async () => {
+    try {
+      await chamarAdminUsuarios({ action: 'delete', userId });
+      toast('Usuário removido.');
+      await carregarUsuarios();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+}
+
+// Mostrar/ocultar senha e Enter para enviar no formulário de usuários
+(function () {
+  var eye = document.getElementById('u-eye'), pw = document.getElementById('u-senha');
+  if (!eye || !pw) return;
+  eye.addEventListener('click', function () {
+    var show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.classList.toggle('is-on', show);
+    eye.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+    pw.focus();
+  });
+  ['u-email', 'u-senha'].forEach(function (id) {
+    document.getElementById(id).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); criarUsuario(); }
+    });
+  });
+})();
 
 // ============================================================
 // FIM
