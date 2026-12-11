@@ -521,6 +521,85 @@ select, .hist-filters select {
   .page.active, .modal-overlay.open, .confirm-overlay.open, .modal-overlay.open .modal, .confirm-overlay.open .confirm-box, .func-busca-lista.open { animation: none; }
   .stat-card, .btn, .nav-item { transition: none; }
 }
+
+/* ============================================================
+   DASHBOARD (Início)
+   ============================================================ */
+.dash-actions { gap: 10px; }
+.comp-filter {
+  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 12px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgba(15,41,66,0.04); transition: border-color .15s, box-shadow .15s;
+}
+.comp-filter:focus-within { border-color: var(--accent2); box-shadow: var(--ring); }
+.comp-filter > svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+.comp-filter label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); white-space: nowrap; }
+.comp-filter select {
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600; color: var(--navy);
+  height: 36px; min-width: 150px; border: 0; outline: none; background-color: transparent; cursor: pointer;
+  padding: 0 34px 0 6px !important;
+}
+.dash-actions .btn-primary { width: auto; height: 44px; padding: 0 20px; font-size: 14px; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.kpi-grid .stat-card { padding: 1.15rem 1.25rem; }
+.kpi-grid .stat-card { gap: 0.85rem; }
+.kpi-grid .stat-icon { width: 40px; height: 40px; border-radius: 11px; }
+.kpi-grid .stat-icon svg { width: 20px; height: 20px; }
+.kpi-grid .stat-value { font-size: clamp(19px, 1.75vw, 25px); white-space: nowrap; word-break: normal; }
+.kpi-grid .stat-label { line-height: 1.3; }
+.kpi-main { background: linear-gradient(135deg, #0F2942 0%, #163757 100%); border-color: #163757; }
+.kpi-main .stat-label { color: rgba(255,255,255,0.62); }
+.kpi-main .stat-value { color: #fff; }
+.kpi-main .stat-sub { color: rgba(255,255,255,0.62); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kpi-main .stat-icon.green { background: rgba(61,220,166,0.16); color: #3DDCA6; }
+.stat-icon.navy { background: #E7ECF2; color: var(--navy); }
+.kpi-delta {
+  display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 700; padding: 2px 9px;
+  border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.kpi-delta.delta-up { background: rgba(61,220,166,0.18); color: #3DDCA6; }
+.kpi-delta.delta-down { background: rgba(249,112,102,0.2); color: #FDA29B; }
+.kpi-delta.delta-flat { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+
+.dash-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dash-card { overflow: hidden; }
+.dash-card + .dash-card { margin-top: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 1.15rem 1.5rem 0.9rem; border-bottom: 1px solid var(--border); }
+.card-head .card-title { margin: 0; }
+.link-btn {
+  font-family: inherit; font-size: 13px; font-weight: 600; color: var(--accent); background: transparent; border: 0;
+  padding: 6px 10px; margin: -6px -10px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background .15s;
+}
+.link-btn:hover { background: var(--accent-light); }
+.link-btn:focus-visible { outline: 3px solid rgba(0,168,112,0.35); }
+.card-chip { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface2); color: var(--text2); border: 1px solid var(--border); white-space: nowrap; }
+.num-right { text-align: right !important; font-weight: 600; color: var(--navy); }
+
+.setor-row { padding: 0.95rem 1.5rem; }
+.setor-row + .setor-row { border-top: 1px solid #EEF2F6; }
+.setor-row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.setor-row-name { font-weight: 600; font-size: 13.5px; color: var(--text); word-break: break-word; }
+.setor-row-val { font-weight: 700; font-size: 14px; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.setor-row-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text3); margin-top: 3px; }
+.setor-bar { height: 8px; border-radius: 999px; background: #E6F1EC; overflow: hidden; margin-top: 8px; }
+.setor-bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #008B5E, #00A870); transition: width .5s cubic-bezier(.2,.8,.3,1); }
+
+@media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .dash-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .dash-actions { width: 100%; }
+  .dash-actions .comp-filter { flex: 1 1 auto; }
+  .comp-filter select { min-width: 0; flex: 1; }
+}
+@media (max-width: 560px) {
+  .kpi-grid { grid-template-columns: 1fr; }
+  .comp-filter label { display: none; }
+  .dash-actions .btn-primary { flex: 1 1 100%; }
+  .card-head { padding: 1rem 1.1rem 0.8rem; }
+  .setor-row { padding: 0.85rem 1.1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .setor-bar > span { transition: none; } }
 </style>
 </head>
 <body>
@@ -682,7 +761,7 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
         <div class="user-avatar" id="user-initials">?</div>
         <div class="user-info">
           <div class="user-name" id="user-name-display">–</div>
-          <div class="user-role">Administrador</div>
+          <div class="user-role" id="user-role-display">Colaborador</div>
         </div>
       </div>
       <button class="btn-logout" onclick="logout()" title="Sair">
@@ -696,38 +775,75 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
     <!-- DASHBOARD -->
     <div class="page active" id="page-dashboard">
       <div class="page-header">
-        <div class="page-title">Início</div>
-        <div class="page-sub">Visão geral dos recibos gerados</div>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-icon green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-label">Total de recibos</div>
-            <div class="stat-value" id="stat-total">–</div>
-            <div class="stat-sub">Todos os setores</div>
+        <div class="page-header-row">
+          <div>
+            <div class="page-title">Início</div>
+            <div class="page-sub" id="dash-sub">Carregando visão geral…</div>
           </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-label">Mês atual</div>
-            <div class="stat-value" id="stat-mes">–</div>
-            <div class="stat-sub" id="stat-mes-label">–</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-label">Valor total pago</div>
-            <div class="stat-value" id="stat-valor">–</div>
-            <div class="stat-sub">Soma de premiações</div>
+          <div class="header-actions dash-actions">
+            <div class="comp-filter">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+              <label for="dash-comp">Competência</label>
+              <select id="dash-comp" onchange="dashMudarCompetencia()"><option value="all">Todos os períodos</option></select>
+            </div>
+            <button class="btn btn-primary btn-novo" onclick="irPara('novo')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Novo Recibo
+            </button>
           </div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
-        <div class="card-title" style="padding:1.25rem 1.5rem 0">Últimos recibos</div>
-        <div id="dash-recentes"></div>
+
+      <div class="kpi-grid">
+        <div class="stat-card kpi-main">
+          <div class="stat-icon green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Total pago no período</div>
+            <div class="stat-value" id="dash-k-total">–</div>
+            <div class="stat-sub"><span class="kpi-delta delta-flat" id="dash-k-delta">—</span><span id="dash-k-delta-label"></span></div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Recibos emitidos</div>
+            <div class="stat-value" id="dash-k-qtd">–</div>
+            <div class="stat-sub" id="dash-k-qtd-sub">No período selecionado</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Média por premiado</div>
+            <div class="stat-value" id="dash-k-media">–</div>
+            <div class="stat-sub">Total ÷ recibos do período</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon navy" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Acumulado histórico</div>
+            <div class="stat-value" id="dash-k-acum">–</div>
+            <div class="stat-sub" id="dash-k-acum-sub">Todos os recibos emitidos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card dash-card" style="padding:0">
+          <div class="card-head">
+            <div class="card-title">Últimos recibos</div>
+            <button class="link-btn" onclick="irPara('historico')">Ver todos no Histórico →</button>
+          </div>
+          <div id="dash-recentes"></div>
+        </div>
+        <div class="card dash-card" style="padding:0">
+          <div class="card-head">
+            <div class="card-title">Premiações por setor</div>
+            <span class="card-chip" id="dash-setor-chip">–</span>
+          </div>
+          <div id="dash-setores"></div>
+        </div>
       </div>
     </div>
 
