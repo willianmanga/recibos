@@ -1,0 +1,17 @@
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    # Roda automaticamente a cada 3 dias às 09:00 UTC (06:00 de Brasília)
+    - cron: '0 9 */3 * *'
+  workflow_dispatch: # Permite rodar manualmente para testar
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar banco Supabase
+        run: |
+          curl -f -s -o /dev/null \
+            -H "apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdoaW9pZm91cWhyY3Jza2toeXd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM0MzA5OTQsImV4cCI6MjA4OTAwNjk5NH0.npZ-CBnrzl88NSCUy1th1Akij5WjTRoURPMGqexAW2s" \
+            "https://supabase.co"
