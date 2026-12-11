@@ -344,6 +344,19 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 .setor-item .setor-nome { font-weight: 500; word-break: break-word; }
 .setores-vazio { padding: 1.25rem; text-align: center; font-size: 13px; color: var(--text3); }
 
+/* USUÁRIOS (admin) */
+.pw-field { position:relative; display:flex; align-items:center; }
+.pw-field input { width:100%; padding-right:46px; }
+.pw-eye { position:absolute; right:6px; width:34px; height:34px; border:0; background:transparent; border-radius:8px; color:var(--text3); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:color .15s, background .15s; }
+.pw-eye:hover { color:var(--accent); background:var(--accent-light); }
+.pw-eye svg { width:18px; height:18px; }
+.pw-eye .pw-eye-off { display:none; }
+.pw-eye.is-on .pw-eye-on { display:none; }
+.pw-eye.is-on .pw-eye-off { display:block; }
+.badge-voce { display:inline-block; font-size:10px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--gold-light); color:var(--gold); margin-left:8px; }
+.usuarios-hint { font-size:12px; color:var(--text3); margin-top:0.75rem; }
+.table-scroll { overflow-x:auto; }
+
 @media (max-width: 768px) {
   .sidebar { display: none; }
   .main { margin-left: 0; padding: 1rem; }
@@ -492,6 +505,9 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
     </div>
     <div class="nav-item" onclick="showPage('historico',this)">
       <span class="nav-icon">◎</span> Histórico
+    </div>
+    <div class="nav-item" id="nav-usuarios" style="display:none" onclick="showPage('usuarios',this)">
+      <span class="nav-icon">⚙</span> Usuários
     </div>
 
     <div class="sidebar-bottom">
@@ -670,6 +686,46 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
       </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div id="hist-content">
+          <div class="loading"><div class="spinner"></div> Carregando...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USUÁRIOS (somente administrador) -->
+    <div class="page" id="page-usuarios">
+      <div class="page-header">
+        <div class="page-title">Usuários</div>
+        <div class="page-sub">Gerencie quem pode acessar o sistema</div>
+      </div>
+
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">Cadastrar novo usuário</div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="u-email">E-mail</label>
+            <input type="email" id="u-email" placeholder="usuario@email.com" autocomplete="off"/>
+          </div>
+          <div class="field">
+            <label for="u-senha">Senha (mínimo 6 caracteres)</label>
+            <div class="pw-field">
+              <input type="password" id="u-senha" placeholder="••••••••" autocomplete="new-password" minlength="6"/>
+              <button type="button" class="pw-eye" id="u-eye" aria-label="Mostrar senha" title="Mostrar/ocultar senha">
+                <svg class="pw-eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="pw-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6A17 17 0 0 0 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="u-erro" class="error-msg"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:0.5rem">
+          <button class="btn btn-primary" id="u-btn-criar" style="width:auto" onclick="criarUsuario()">+ Criar usuário</button>
+        </div>
+        <div class="usuarios-hint">O usuário já poderá entrar imediatamente com o e-mail e a senha informados (sem e-mail de confirmação).</div>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="card-title" style="padding:1.25rem 1.5rem 0">Usuários cadastrados (<span id="u-qtd">0</span>)</div>
+        <div class="table-scroll" id="usuarios-content">
           <div class="loading"><div class="spinner"></div> Carregando...</div>
         </div>
       </div>
