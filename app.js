@@ -42,6 +42,7 @@ function iniciarApp() {
   const email = currentUser.email;
   document.getElementById('user-initials').textContent = email.substring(0,2).toUpperCase();
   document.getElementById('user-name-display').textContent = email.split('@')[0];
+  const roleEl = document.getElementById('user-role-display'); if (roleEl) roleEl.textContent = isAdmin() ? 'Administrador' : 'Colaborador';
   document.getElementById('auth-screen').style.display = 'none';
   document.getElementById('app-screen').style.display = 'block';
   // Menu "⚙ Usuários" visível apenas para o administrador
@@ -594,36 +595,147 @@ function atualizarPreview() {
 // ============================================================
 // DASHBOARD
 // ============================================================
+const MESES_ORD = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+let _dashSel = null; // 'all' | 'MES|ANO' (null = ainda não escolhido -> abre no mais recente)
+
+function irPara(id) {
+  const el = document.querySelector('.nav-item[onclick*="\'' + id + '\'"]');
+  showPage(id, el);
+}
+
+function _capMes(m) { m = String(m || ''); return m.charAt(0) + m.slice(1).toLowerCase(); }
+function _compIdx(r) {
+  const m = MESES_ORD.indexOf(String(r.mes_referencia || '').toUpperCase());
+  const a = Number(r.ano_referencia);
+  return (m < 0 || !a) ? null : a * 12 + m;
+}
+function _compLabel(idx) { return _capMes(MESES_ORD[idx % 12]) + ' / ' + Math.floor(idx / 12); }
+function _compValue(idx) { return MESES_ORD[idx % 12] + '|' + Math.floor(idx / 12); }
+function _compParse(v) {
+  const p = String(v).split('|');
+  const m = MESES_ORD.indexOf(p[0]);
+  return (m < 0 || !Number(p[1])) ? null : Number(p[1]) * 12 + m;
+}
+
 async function carregarDashboard() {
   try {
     const { data, error } = await sb.from('recibos').select('*');
     if (error) { console.error('Erro dashboard:', error); return; }
     todosRecibos = data || [];
-    const total = todosRecibos.length;
-    const mesAtual = new Date().toLocaleString('pt-BR', { month: 'long' }).toUpperCase();
-    const anoAtual = new Date().getFullYear();
-    const recibosDoMes = todosRecibos.filter(r => r.mes_referencia === mesAtual && Number(r.ano_referencia) === anoAtual);
-    const somaValores = todosRecibos.reduce((acc, r) => acc + parseMoedaBR(r.valor), 0);
-    const elTotal = document.getElementById('stat-total');
-    const elMes = document.getElementById('stat-mes');
-    const elMesLabel = document.getElementById('stat-mes-label');
-    const elValor = document.getElementById('stat-valor');
-    if (elTotal) elTotal.textContent = total;
-    if (elMes) elMes.textContent = recibosDoMes.length;
-    if (elMesLabel) elMesLabel.textContent = mesAtual + ' ' + anoAtual;
-    if (elValor) elValor.textContent = formatarMoedaBR(somaValores);
-    const dashRecentes = document.getElementById('dash-recentes');
-    if (dashRecentes) {
-      const recentes = [...todosRecibos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 10);
-      if (recentes.length === 0) {
-        dashRecentes.innerHTML = '<div class="empty-state"><div class="icon">◎</div><p>Nenhum recibo gerado ainda.</p></div>';
-      } else {
-        dashRecentes.innerHTML = '<table class="hist-table"><thead><tr><th>Funcionário</th><th>Setor</th><th>Referência</th><th>Valor</th></tr></thead><tbody>' +
-          recentes.map(r => '<tr><td>' + r.nome + '</td><td><span class="badge-setor">' + r.setor + '</span></td><td>' + r.mes_referencia + '/' + r.ano_referencia + '</td><td>' + formatarMoedaBR(r.valor) + '</td></tr>').join('') +
-          '</tbody></table>';
+    _dashMontarFiltro();
+    renderDashboard();
+  } catch (e) { console.error('Erro dashboard:', e); }
+}
+
+// Monta o filtro de competência e seleciona o mês/ano mais recente que possui recibos
+function _dashMontarFiltro() {
+  const sel = document.getElementById('dash-comp');
+  if (!sel) return;
+  const idxs = Array.from(new Set(todosRecibos.map(_compIdx).filter(v => v !== null))).sort((x, y) => y - x);
+  sel.innerHTML = '<option value="all">Todos os períodos</option>' +
+    idxs.map(i => '<option value="' + _compValue(i) + '">' + _compLabel(i) + '</option>').join('');
+  const valido = _dashSel === 'all' || (_dashSel && idxs.indexOf(_compParse(_dashSel)) !== -1);
+  if (!valido) _dashSel = idxs.length ? _compValue(idxs[0]) : 'all';
+  sel.value = _dashSel;
+}
+
+function dashMudarCompetencia() {
+  const sel = document.getElementById('dash-comp');
+  _dashSel = sel ? sel.value : 'all';
+  renderDashboard();
+}
+
+function renderDashboard() {
+  const $ = id => document.getElementById(id);
+  const todos = todosRecibos || [];
+  const sel = _dashSel || 'all';
+  const idxSel = sel === 'all' ? null : _compParse(sel);
+  const periodo = idxSel === null ? todos : todos.filter(r => _compIdx(r) === idxSel);
+  const somar = lista => lista.reduce((acc, r) => acc + parseMoedaBR(r.valor), 0);
+
+  const totalPago = somar(periodo);
+  const qtd = periodo.length;
+  const media = qtd ? totalPago / qtd : 0;
+  const acumulado = somar(todos);
+  const periodoTxt = idxSel === null ? 'Todos os períodos' : _compLabel(idxSel);
+
+  // Subtítulo dinâmico
+  if ($('dash-sub')) {
+    $('dash-sub').textContent = todos.length === 0
+      ? 'Nenhum recibo gerado ainda — comece criando o primeiro.'
+      : (idxSel === null ? 'Visão geral de todos os períodos' : 'Fechamento de ' + periodoTxt) + ' · ' + qtd + (qtd === 1 ? ' recibo' : ' recibos');
+  }
+
+  // KPIs
+  if ($('dash-k-total')) $('dash-k-total').textContent = formatarMoedaBR(totalPago);
+  if ($('dash-k-qtd')) $('dash-k-qtd').textContent = qtd;
+  if ($('dash-k-qtd-sub')) $('dash-k-qtd-sub').textContent = idxSel === null ? 'Em todos os períodos' : 'Competência ' + periodoTxt;
+  if ($('dash-k-media')) $('dash-k-media').textContent = formatarMoedaBR(media);
+  if ($('dash-k-acum')) $('dash-k-acum').textContent = formatarMoedaBR(acumulado);
+  if ($('dash-k-acum-sub')) $('dash-k-acum-sub').textContent = todos.length + (todos.length === 1 ? ' recibo emitido' : ' recibos emitidos') + ' no sistema';
+
+  // Selo comparativo com o mês anterior
+  const delta = $('dash-k-delta'), deltaLbl = $('dash-k-delta-label');
+  if (delta) {
+    let cls = 'delta-flat', txt = '—', lbl = idxSel === null ? 'Soma de todas as premiações' : 'Sem mês anterior para comparar';
+    if (idxSel !== null) {
+      const totalAnt = somar(todos.filter(r => _compIdx(r) === idxSel - 1));
+      if (totalAnt > 0) {
+        const pct = Math.round(((totalPago - totalAnt) / totalAnt) * 100);
+        cls = pct > 0 ? 'delta-up' : (pct < 0 ? 'delta-down' : 'delta-flat');
+        txt = (pct > 0 ? '+' : (pct < 0 ? '−' : '')) + Math.abs(pct) + '%';
+        lbl = 'vs mês anterior';
       }
     }
-  } catch(e) { console.error('Erro dashboard:', e); }
+    delta.className = 'kpi-delta ' + cls;
+    delta.textContent = txt;
+    if (deltaLbl) deltaLbl.textContent = lbl;
+  }
+
+  // Premiações por setor (maior -> menor)
+  const elSet = $('dash-setores');
+  if (elSet) {
+    if ($('dash-setor-chip')) $('dash-setor-chip').textContent = periodoTxt;
+    const porSetor = {};
+    periodo.forEach(r => {
+      const k = r.setor || '—';
+      if (!porSetor[k]) porSetor[k] = { nome: k, qtd: 0, total: 0 };
+      porSetor[k].qtd++;
+      porSetor[k].total += parseMoedaBR(r.valor);
+    });
+    const lista = Object.values(porSetor).sort((x, y) => y.total - x.total);
+    if (!lista.length) {
+      elSet.innerHTML = '<div class="empty-state"><div class="icon">◎</div><p>Sem premiações neste período.</p></div>';
+    } else {
+      const maior = lista[0].total || 1;
+      elSet.innerHTML = lista.map(s => {
+        const largura = Math.max(3, Math.round((s.total / maior) * 100));
+        const share = totalPago > 0 ? Math.round((s.total / totalPago) * 100) : 0;
+        return '<div class="setor-row">' +
+          '<div class="setor-row-top"><span class="setor-row-name">' + _escHtml(s.nome) + '</span><span class="setor-row-val">' + formatarMoedaBR(s.total) + '</span></div>' +
+          '<div class="setor-bar" role="img" aria-label="' + share + '% do total"><span style="width:' + largura + '%"></span></div>' +
+          '<div class="setor-row-meta"><span>' + s.qtd + (s.qtd === 1 ? ' recibo' : ' recibos') + '</span><span>' + share + '% do total</span></div>' +
+          '</div>';
+      }).join('');
+    }
+  }
+
+  // Últimos 8 recibos gerados (independente do filtro)
+  const dashRecentes = $('dash-recentes');
+  if (dashRecentes) {
+    const recentes = [...todos].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 8);
+    if (!recentes.length) {
+      dashRecentes.innerHTML = '<div class="empty-state"><div class="icon">◎</div><p>Nenhum recibo gerado ainda.</p></div>';
+    } else {
+      dashRecentes.innerHTML = '<table class="hist-table"><thead><tr><th>Funcionário</th><th>Setor</th><th>Referência</th><th style="text-align:right">Valor</th><th>Gerado em</th></tr></thead><tbody>' +
+        recentes.map(r => {
+          const data = r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '—';
+          return '<tr><td>' + _escHtml(r.nome) + '</td><td><span class="badge-setor">' + _escHtml(r.setor || '—') + '</span></td><td>' +
+            _escHtml(_capMes(r.mes_referencia)) + '/' + _escHtml(r.ano_referencia) + '</td><td class="num-right">' + formatarMoedaBR(r.valor) +
+            '</td><td style="color:var(--text3);font-size:12px">' + data + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
+  }
 }
 
 // ============================================================
