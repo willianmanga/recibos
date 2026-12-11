@@ -4,35 +4,42 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Recibos de Premiação – Cartão de Todos Ceilândia</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 :root {
-  --bg: #F5F2ED;
-  --surface: #FFFEFB;
-  --surface2: #F0EDE6;
-  --border: #D8D2C6;
-  --accent: #1C3A2B;
-  --accent2: #2E5E44;
-  --accent-light: #E8F0EB;
-  --gold: #B8860B;
-  --gold-light: #FDF6E3;
-  --text: #1A1A18;
-  --text2: #5A574F;
-  --text3: #8A867C;
-  --danger: #8B2020;
-  --danger-light: #FDF0F0;
+  --bg: #F4F7F9;
+  --surface: #FFFFFF;
+  --surface2: #F8FAFC;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --navy: #0F2942;
+  --navy-2: #163757;
+  --accent: #008B5E;
+  --accent2: #00A870;
+  --accent-light: #E6F6EF;
+  --gold: #B7791F;
+  --gold-light: #FFF6E0;
+  --text: #1E293B;
+  --text2: #475569;
+  --text3: #64748B;
+  --danger: #B42318;
+  --danger-light: #FEF3F2;
   --radius: 10px;
-  --radius-lg: 16px;
-  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.04);
-  --shadow-lg: 0 4px 24px rgba(0,0,0,0.10);
+  --radius-lg: 12px;
+  --shadow: 0 1px 2px rgba(15,41,66,0.05), 0 4px 14px rgba(15,41,66,0.05);
+  --shadow-lg: 0 8px 30px rgba(15,41,66,0.18);
+  --ring: 0 0 0 3px rgba(0,168,112,0.16);
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+input[type=checkbox] { accent-color: #008B5E; width: 16px; height: 16px; cursor: pointer; }
 
-/* AUTH */
+/* ============================================================
+   AUTH (login) — mantido sem alterações
+   ============================================================ */
 #auth-screen {
   min-height: 100vh;
   display: flex;
@@ -138,230 +145,381 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 @media (prefers-reduced-motion: reduce) {
   #auth-screen *, #auth-screen *::after { transition: none !important; }
 }
+
+/* ============================================================
+   COMPONENTES BASE (app + modais)
+   ============================================================ */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
-.field label { font-size: 13px; font-weight: 500; color: var(--text2); }
-.field input, .field select, .field textarea {
+.field label { font-size: 13px; font-weight: 600; color: var(--text2); }
+#app-screen .field input, #app-screen .field select, #app-screen .field textarea,
+.modal .field input, .modal .field select, .modal .field textarea {
   font-family: 'DM Sans', sans-serif;
   font-size: 14px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color .15s, box-shadow .15s;
+  width: 100%;
 }
-.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
-.btn { font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; padding: 10px 20px; border-radius: var(--radius); cursor: pointer; border: none; transition: all 0.15s; }
-.btn-primary { background: var(--accent); color: white; width: 100%; padding: 12px; font-size: 15px; }
-.btn-primary:hover { background: var(--accent2); }
-.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text2); }
-.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
-.btn-danger { background: var(--danger-light); color: var(--danger); border: 1px solid #E8C0C0; }
-.btn-danger:hover { background: #F8E0E0; }
-.btn-sm { padding: 6px 14px; font-size: 13px; }
-.btn-gold { background: var(--gold-light); color: var(--gold); border: 1px solid #E8D8A0; }
-.btn-gold:hover { background: #FDF0C0; }
-.error-msg { font-size: 13px; color: var(--danger); margin-top: 0.5rem; }
+#app-screen .field input:hover, #app-screen .field select:hover, .modal .field input:hover, .modal .field select:hover { border-color: #94A3B8; }
+#app-screen .field input:focus, #app-screen .field select:focus, #app-screen .field textarea:focus,
+.modal .field input:focus, .modal .field select:focus, .modal .field textarea:focus {
+  border-color: var(--accent2); box-shadow: var(--ring);
+}
+select, .hist-filters select {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px !important;
+}
+#app-screen .field select, .modal .field select { background-color: var(--surface); }
 
-/* APP LAYOUT */
+.btn {
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  padding: 10px 18px; border-radius: var(--radius); cursor: pointer; border: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all .15s ease; line-height: 1.2; white-space: nowrap;
+}
+.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn:focus-visible { outline: 3px solid rgba(0,168,112,0.35); outline-offset: 2px; }
+.btn-primary { background: linear-gradient(135deg, #008B5E, #00A870); color: #fff; width: 100%; padding: 11px 18px; font-size: 14px; box-shadow: 0 2px 8px rgba(0,139,94,0.25); }
+.btn-primary:hover { filter: brightness(1.06); box-shadow: 0 4px 14px rgba(0,139,94,0.32); }
+.btn-outline { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text2); }
+.btn-outline:hover { border-color: var(--accent2); color: var(--accent); background: var(--accent-light); }
+.btn-danger { background: var(--danger-light); color: var(--danger); border: 1px solid #FECDCA; }
+.btn-danger:hover { background: #FEE4E2; border-color: #FDA29B; }
+.btn-gold { background: var(--gold-light); color: var(--gold); border: 1px solid #F3DDA3; }
+.btn-gold:hover { background: #FFEFC2; border-color: #E8C873; }
+.btn-green { background: var(--accent-light); color: var(--accent); border: 1px solid #B7E3D0; }
+.btn-green:hover { background: #D3F0E3; border-color: #8FD3B7; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+.error-msg { font-size: 13px; color: var(--danger); margin-top: 0.5rem; }
+.error-msg:not(:empty) { background: var(--danger-light); border: 1px solid #FECDCA; padding: 9px 12px; border-radius: var(--radius); }
+
+/* ============================================================
+   LAYOUT DO APP
+   ============================================================ */
 #app-screen { display: none; min-height: 100vh; }
 .sidebar {
-  position: fixed;
-  left: 0; top: 0; bottom: 0;
-  width: 240px;
-  background: var(--accent);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  padding: 1.5rem 1rem;
-  z-index: 100;
+  position: fixed; left: 0; top: 0; bottom: 0; width: 248px;
+  background: linear-gradient(180deg, #0F2942 0%, #0C2238 100%);
+  color: #fff; display: flex; flex-direction: column; padding: 1.25rem 0.9rem; z-index: 100;
+  border-right: 1px solid rgba(255,255,255,0.04);
 }
-.sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: white; margin-bottom: 0.25rem; padding: 0 0.5rem; }
-.sidebar-sub { font-size: 11px; color: rgba(255,255,255,0.5); padding: 0 0.5rem; margin-bottom: 2rem; }
-.nav-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(255,255,255,0.4); padding: 0 0.5rem; margin-bottom: 0.5rem; margin-top: 1rem; }
+.brand { display: flex; align-items: center; gap: 12px; padding: 0.25rem 0.5rem; margin-bottom: 1.75rem; }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; color: #fff;
+  background: linear-gradient(135deg, #008B5E, #00A870);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 14px rgba(0,139,94,0.35);
+}
+.brand-mark svg { width: 20px; height: 20px; }
+.brand-text { min-width: 0; }
+.sidebar-logo { font-family: 'DM Serif Display', serif; font-size: 19px; color: #fff; line-height: 1.1; }
+.sidebar-sub { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 3px; white-space: nowrap; }
+.nav-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: rgba(255,255,255,0.38); padding: 0 0.6rem; margin-bottom: 0.5rem; }
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 12px;
-  border-radius: var(--radius);
-  cursor: pointer;
-  font-size: 14px;
-  color: rgba(255,255,255,0.75);
-  transition: all 0.15s;
-  margin-bottom: 2px;
+  position: relative; display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: var(--radius); cursor: pointer;
+  font-size: 14px; font-weight: 500; color: rgba(255,255,255,0.72);
+  transition: background .15s, color .15s; user-select: none;
 }
-.nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
-.nav-item.active { background: rgba(255,255,255,0.15); color: white; font-weight: 500; }
-.nav-icon { font-size: 16px; width: 20px; text-align: center; }
-.sidebar-bottom { margin-top: auto; }
-.user-badge { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: rgba(255,255,255,0.08); }
-.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
-.user-name { font-size: 13px; font-weight: 500; }
+.nav-item:hover { background: rgba(255,255,255,0.07); color: #fff; }
+.nav-item.active { background: rgba(0,168,112,0.16); color: #fff; font-weight: 600; }
+.nav-item.active::before {
+  content: ''; position: absolute; left: -0.9rem; top: 8px; bottom: 8px; width: 4px;
+  border-radius: 0 4px 4px 0; background: #00A870;
+}
+.nav-icon { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.nav-icon svg { width: 19px; height: 19px; }
+.nav-item.active .nav-icon { color: #3DDCA6; }
+.sidebar-bottom { margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.08); }
+.user-badge { display: flex; align-items: center; gap: 10px; padding: 8px 6px; }
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #008B5E, #00A870);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff;
+}
+.user-info { min-width: 0; }
+.user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .user-role { font-size: 11px; color: rgba(255,255,255,0.5); }
-.btn-logout { margin-top: 8px; width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.6); font-size: 13px; padding: 8px; border-radius: var(--radius); cursor: pointer; }
-.btn-logout:hover { background: rgba(255,255,255,0.08); color: white; }
+.btn-logout {
+  margin-top: 8px; width: 100%; background: transparent; border: 1px solid rgba(255,255,255,0.14);
+  color: rgba(255,255,255,0.68); font-family: inherit; font-size: 13px; font-weight: 500; padding: 8px;
+  border-radius: var(--radius); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all .15s;
+}
+.btn-logout svg { width: 15px; height: 15px; }
+.btn-logout:hover { background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.28); }
 
-.main { margin-left: 240px; padding: 2rem; }
+.main { margin-left: 248px; padding: 2rem 2.25rem 3rem; max-width: 1280px; }
 .page { display: none; }
-.page.active { display: block; }
-.page-header { margin-bottom: 2rem; }
-.page-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); }
-.page-sub { font-size: 14px; color: var(--text3); margin-top: 4px; }
+.page.active { display: block; animation: pageIn .25s ease; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-header { margin-bottom: 1.75rem; }
+.page-header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.header-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.page-title { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--navy); line-height: 1.15; }
+.page-sub { font-size: 14px; color: var(--text3); margin-top: 6px; }
 
 /* CARDS */
 .card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 1.5rem; box-shadow: var(--shadow); }
 .card + .card { margin-top: 1rem; }
-.card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 1rem; }
+.card-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3);
+  margin-bottom: 1.1rem; display: flex; align-items: center; gap: 8px;
+}
+.card-title svg { width: 16px; height: 16px; color: var(--accent); }
 
 /* FORM GRID */
-.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 1rem; }
 
-/* FUNCIONÁRIOS TABLE */
+/* TABELA DE FUNCIONÁRIOS (novo recibo) */
 .func-table { width: 100%; border-collapse: collapse; }
-.func-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-.func-table td { padding: 8px 12px; vertical-align: middle; }
+.func-table th { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); padding: 10px 12px; text-align: left; background: var(--surface2); border-bottom: 1px solid var(--border); }
+.func-table th:first-child { border-top-left-radius: 8px; }
+.func-table th:last-child { border-top-right-radius: 8px; }
+.func-table td { padding: 9px 12px; vertical-align: middle; font-size: 14px; }
 .func-table tr:not(:last-child) td { border-bottom: 1px solid var(--surface2); }
-.func-table input { border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; font-size: 13px; width: 100%; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); }
-.func-table input:focus { outline: none; border-color: var(--accent); }
-
-/* PREVIEW */
-.recibo-preview {
-  background: white;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 2rem;
-  font-size: 13px;
-  line-height: 1.8;
-  color: #111;
-  font-family: 'DM Sans', sans-serif;
-  white-space: pre-wrap;
+.func-table input {
+  border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; height: 38px; font-size: 14px; width: 100%;
+  font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums;
 }
-.recibo-preview strong { font-size: 15px; display: block; margin-bottom: 0.5rem; }
+.func-table input:focus { outline: none; border-color: var(--accent2); box-shadow: var(--ring); }
+.valor-input { border: 1.5px solid #B7E3D0 !important; background: #F4FBF8 !important; text-align: right; font-weight: 600; }
+.valor-input:focus { border-color: var(--accent2) !important; background: #fff !important; }
+.valor-input.invalid { border-color: var(--danger) !important; background: var(--danger-light) !important; }
+#func-empty { border: 1.5px dashed var(--border-strong); border-radius: var(--radius); margin-top: 0.25rem; background: var(--surface2); }
 
-/* HISTÓRICO */
-.hist-filters { display: flex; gap: 12px; margin-bottom: 1.5rem; flex-wrap: wrap; }
-.hist-filters input, .hist-filters select { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); outline: none; }
-.hist-filters input:focus, .hist-filters select:focus { border-color: var(--accent); }
+/* BUSCA DE FUNCIONÁRIO */
+.func-busca-wrap { position: relative; flex: 1; }
+.func-busca-wrap input,
+.search-input {
+  width: 100%; height: 42px; font-family: inherit; font-size: 14px; padding: 0 14px 0 40px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius); background-color: var(--surface); color: var(--text); outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 13px center;
+  transition: border-color .15s, box-shadow .15s;
+}
+.func-busca-wrap input:focus, .search-input:focus { border-color: var(--accent2); box-shadow: var(--ring); }
+.func-busca-lista {
+  display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+  z-index: 200; max-height: 240px; overflow-y: auto; margin-top: 6px; padding: 4px;
+}
+.func-busca-lista.open { display: block; animation: pageIn .15s ease; }
+.func-busca-item { padding: 9px 12px; font-size: 13.5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-radius: 8px; }
+.func-busca-item:hover { background: var(--accent-light); color: var(--accent); }
+.func-busca-item .cpf-hint { font-size: 11.5px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.func-busca-item.ja-adicionado { opacity: 0.45; cursor: default; pointer-events: none; }
+.func-busca-vazio { padding: 14px; font-size: 13px; color: var(--text3); text-align: center; }
+
+/* PRÉ-VISUALIZAÇÃO — folha de documento */
+.paper-stage { background: #E9EEF3; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem 1rem; display: flex; justify-content: center; }
+.recibo-preview {
+  position: relative; width: 100%; max-width: 680px; background: #fff;
+  border: 1px solid #E5E7EB; border-radius: 3px; padding: 2.5rem 2.75rem 2.25rem;
+  font-family: Georgia, 'Times New Roman', serif; font-size: 14px; line-height: 1.85; color: #111827;
+  white-space: pre-wrap; text-align: justify;
+  box-shadow: 0 1px 1px rgba(15,41,66,0.06), 0 6px 18px rgba(15,41,66,0.10), 0 18px 40px rgba(15,41,66,0.08);
+}
+.recibo-preview::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, #008B5E, #00A870);
+  border-radius: 3px 3px 0 0;
+}
+.recibo-preview strong {
+  display: block; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3);
+  margin-bottom: 1rem; padding-bottom: 0.6rem; border-bottom: 1px dashed #D5DCE4; text-align: left;
+}
+
+.action-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+.action-bar .btn { padding: 12px 18px; }
+
+/* FILTROS / HISTÓRICO */
+.hist-filters { display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.hist-filters input, .hist-filters select {
+  font-family: 'DM Sans', sans-serif; font-size: 14px; height: 40px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius); background-color: var(--surface); color: var(--text); outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.hist-filters input[type=text] {
+  min-width: 260px; padding-left: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 13px center;
+}
+.hist-filters input:focus, .hist-filters select:focus { border-color: var(--accent2); box-shadow: var(--ring); }
+
+#hist-content, #cadastros-content, #dash-recentes, .table-scroll { overflow-x: auto; }
 .hist-table { width: 100%; border-collapse: collapse; }
-.hist-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); padding: 10px 14px; text-align: left; border-bottom: 2px solid var(--border); background: var(--surface2); }
-.hist-table td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--surface2); vertical-align: middle; }
-.hist-table tr:hover td { background: var(--bg); }
-.badge-setor { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--accent-light); color: var(--accent); }
+.hist-table th {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3);
+  padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border); background: #F8FAFC; white-space: nowrap;
+}
+.hist-table td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid #EEF2F6; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.hist-table tbody tr { transition: background .12s; }
+.hist-table tbody tr:hover td { background: #F5FAF8; }
+.hist-table tbody tr:last-child td { border-bottom: none; }
+.hist-table td[style*="display:flex"] { display: table-cell !important; white-space: nowrap; }
+.hist-table td .btn + .btn { margin-left: 6px; }
+.hist-table th.sortable { cursor: pointer; user-select: none; transition: color .15s; }
+.hist-table th.sortable:hover { color: var(--accent); }
+.hist-table th .sort-icon { margin-left: 4px; opacity: 0.5; font-size: 10px; }
+.hist-table th.sort-asc, .hist-table th.sort-desc { color: var(--accent); }
+.hist-table th.sort-asc .sort-icon, .hist-table th.sort-desc .sort-icon { opacity: 1; }
+.hist-table th.sort-asc .sort-icon::after { content: '▲'; }
+.hist-table th.sort-desc .sort-icon::after { content: '▼'; }
+.hist-table th:not(.sort-asc):not(.sort-desc) .sort-icon::after { content: '⇅'; }
 .action-btns { display: flex; gap: 6px; }
+
+/* BADGES */
+.badge-setor { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; padding: 3px 10px; border-radius: 999px; background: var(--accent-light); color: var(--accent); border: 1px solid #C4E8D8; white-space: nowrap; }
+.badge-impresso { display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ECFDF3; color: #067647; border: 1px solid #ABEFC6; margin-left: 8px; }
+.badge-voce { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--gold-light); color: var(--gold); border: 1px solid #F3DDA3; margin-left: 8px; }
+
+/* PAGINAÇÃO */
+.pagination { display: flex; align-items: center; gap: 6px; padding: 1rem 1.25rem; justify-content: center; border-top: 1px solid var(--border); flex-wrap: wrap; background: #FCFDFE; }
+.pagination button { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; min-width: 34px; height: 34px; padding: 0 11px; border-radius: 8px; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text2); transition: all .15s; }
+.pagination button:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent); background: var(--accent-light); }
+.pagination button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+.pagination .pg-info { font-size: 13px; color: var(--text3); padding: 0 4px; }
+
+/* KPIs */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card {
+  position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 1.25rem 1.4rem; box-shadow: var(--shadow); display: flex; gap: 1rem; align-items: flex-start;
+  transition: transform .18s, box-shadow .18s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(15,41,66,0.05), 0 10px 24px rgba(15,41,66,0.09); }
+.stat-icon { width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.stat-icon svg { width: 22px; height: 22px; }
+.stat-icon.green { background: var(--accent-light); color: var(--accent); }
+.stat-icon.blue { background: #E6EEF7; color: #1F5A99; }
+.stat-icon.gold { background: var(--gold-light); color: var(--gold); }
+.stat-body { min-width: 0; }
+.stat-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); margin-bottom: 6px; }
+.stat-value { font-size: 30px; font-weight: 700; color: var(--navy); line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; word-break: break-word; }
+.stat-sub { font-size: 12.5px; color: var(--text3); margin-top: 6px; }
+
+/* LOADING / VAZIO */
+.loading { display: flex; align-items: center; gap: 10px; color: var(--text3); font-size: 14px; padding: 2rem; }
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent2); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state { text-align: center; padding: 3.5rem 2rem; color: var(--text3); }
+.empty-state .icon {
+  width: 64px; height: 64px; margin: 0 auto 1rem; border-radius: 50%; background: var(--accent-light); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: 26px;
+}
+.empty-state p { font-size: 14px; line-height: 1.6; }
+
+/* USUÁRIOS */
+.pw-field { position: relative; display: flex; align-items: center; }
+.pw-field input { width: 100%; padding-right: 46px !important; }
+.pw-eye { position: absolute; right: 4px; width: 34px; height: 32px; border: 0; background: transparent; border-radius: 8px; color: var(--text3); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: color .15s, background .15s; }
+.pw-eye:hover { color: var(--accent); background: var(--accent-light); }
+.pw-eye svg { width: 18px; height: 18px; }
+.pw-eye .pw-eye-off { display: none; }
+.pw-eye.is-on .pw-eye-on { display: none; }
+.pw-eye.is-on .pw-eye-off { display: block; }
+.usuarios-hint { font-size: 12.5px; color: var(--text3); margin-top: 0.85rem; }
+
+/* SETORES */
+.setores-lista { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.setor-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; font-size: 13px; }
+.setor-item + .setor-item { border-top: 1px solid #EEF2F6; }
+.setor-item:hover { background: var(--surface2); }
+.setor-item .setor-nome { font-weight: 600; word-break: break-word; }
+.setores-vazio { padding: 1.25rem; text-align: center; font-size: 13px; color: var(--text3); }
 
 /* TOAST */
 .toast {
-  position: fixed; bottom: 2rem; right: 2rem;
-  background: var(--accent); color: white;
-  padding: 12px 20px; border-radius: var(--radius);
-  font-size: 14px; font-weight: 500;
-  box-shadow: var(--shadow-lg);
-  transform: translateY(80px); opacity: 0;
-  transition: all 0.3s ease;
-  z-index: 9999;
+  position: fixed; bottom: 1.75rem; right: 1.75rem; max-width: min(420px, calc(100vw - 2rem));
+  background: var(--navy); color: #fff; padding: 13px 18px 13px 16px; border-radius: var(--radius);
+  border-left: 4px solid #00A870; font-size: 14px; font-weight: 500; line-height: 1.45;
+  box-shadow: var(--shadow-lg); transform: translateY(80px); opacity: 0;
+  transition: all .3s ease; z-index: 9999; pointer-events: none;
 }
 .toast.show { transform: translateY(0); opacity: 1; }
-.toast.error { background: var(--danger); }
+.toast.error { background: #7A1B14; border-left-color: #F97066; }
 
-/* STATS */
-.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
-.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; }
-.stat-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 0.5rem; }
-.stat-value { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--accent); }
-.stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+/* ============================================================
+   MODAIS
+   ============================================================ */
+.modal-overlay, .confirm-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(15,41,66,0.45);
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 1rem;
+}
+.modal-overlay { z-index: 500; }
+.confirm-overlay { z-index: 600; }
+.modal-overlay.open, .confirm-overlay.open { display: flex; animation: fadeIn .2s ease; }
+.modal-overlay.open .modal, .confirm-overlay.open .confirm-box { animation: modalIn .25s cubic-bezier(.2,.8,.3,1); }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.modal, .confirm-box {
+  background: var(--surface); border-radius: 16px; padding: 1.75rem; width: 100%;
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15,41,66,0.05); max-height: 92vh; overflow-y: auto;
+}
+.modal { max-width: 480px; }
+.modal-title { font-size: 18px; font-weight: 700; color: var(--navy); margin: 0 0 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+.modal-actions { display: flex; gap: 10px; margin-top: 1.5rem; justify-content: flex-end; }
+.confirm-box { max-width: 420px; }
+.confirm-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 0.6rem; }
+.confirm-msg { font-size: 14px; color: var(--text2); margin-bottom: 1.5rem; line-height: 1.6; white-space: pre-line; }
+.confirm-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
-/* LOADING */
-.loading { display: flex; align-items: center; gap: 10px; color: var(--text3); font-size: 14px; padding: 2rem; }
-.spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.empty-state { text-align: center; padding: 4rem 2rem; color: var(--text3); }
-.empty-state .icon { font-size: 48px; margin-bottom: 1rem; }
-.empty-state p { font-size: 14px; }
-
-
-.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:500;align-items:center;justify-content:center;}
-.modal-overlay.open{display:flex;}
-.modal{background:var(--surface);border-radius:var(--radius-lg);padding:2rem;width:100%;max-width:480px;box-shadow:var(--shadow-lg);}
-.modal-title{font-size:18px;font-weight:500;margin-bottom:1.5rem;}
-.modal-actions{display:flex;gap:10px;margin-top:1.5rem;justify-content:flex-end;}
-.btn-green{background:var(--accent-light);color:var(--accent);border:1px solid #C0D8C8;}
-.btn-green:hover{background:#D8EDE0;}
-.valor-input{border:2px solid var(--accent-light) !important;background:#F8FBF9 !important;}
-.valor-input:focus{border-color:var(--accent) !important;}
-
-
-/* PAGINAÇÃO */
-.pagination { display:flex; align-items:center; gap:8px; padding:1rem 1.5rem; justify-content:center; border-top:1px solid var(--border); }
-.pagination button { font-family:'DM Sans',sans-serif; font-size:13px; padding:6px 12px; border-radius:var(--radius); cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--text2); transition:all 0.15s; }
-.pagination button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
-.pagination button.active { background:var(--accent); color:white; border-color:var(--accent); }
-.pagination button:disabled { opacity:0.4; cursor:not-allowed; }
-.pagination .pg-info { font-size:13px; color:var(--text3); }
-
-/* MODAL CONFIRMAÇÃO */
-.confirm-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:600; align-items:center; justify-content:center; }
-.confirm-overlay.open { display:flex; }
-.confirm-box { background:var(--surface); border-radius:var(--radius-lg); padding:2rem; width:100%; max-width:420px; box-shadow:var(--shadow-lg); }
-.confirm-title { font-size:17px; font-weight:600; margin-bottom:0.5rem; }
-.confirm-msg { font-size:14px; color:var(--text2); margin-bottom:1.5rem; line-height:1.6; }
-.confirm-actions { display:flex; gap:10px; justify-content:flex-end; }
-
-/* SORTABLE HEADERS */
-.hist-table th.sortable { cursor:pointer; user-select:none; }
-.hist-table th.sortable:hover { color:var(--accent); }
-.hist-table th .sort-icon { margin-left:4px; opacity:0.5; }
-.hist-table th.sort-asc .sort-icon::after { content:'▲'; }
-.hist-table th.sort-desc .sort-icon::after { content:'▼'; }
-.hist-table th:not(.sort-asc):not(.sort-desc) .sort-icon::after { content:'⇅'; }
-
-/* BADGE IMPRESSO */
-.badge-impresso { display:inline-block; font-size:10px; font-weight:600; padding:2px 7px; border-radius:99px; background:#E8F5E9; color:#2E7D32; margin-left:4px; }
-
-/* VALOR INPUT VALIDAÇÃO */
-.valor-input.invalid { border-color:var(--danger) !important; }
-
-
-/* BUSCA FUNCIONÁRIO COM DROPDOWN */
-.func-busca-wrap { position:relative; flex:1; }
-.func-busca-wrap input { width:100%; font-family:inherit; font-size:14px; padding:10px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--text); outline:none; }
-.func-busca-wrap input:focus { border-color:var(--accent); }
-.func-busca-lista { display:none; position:absolute; top:100%; left:0; right:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow-lg); z-index:200; max-height:220px; overflow-y:auto; margin-top:2px; }
-.func-busca-lista.open { display:block; }
-.func-busca-item { padding:9px 14px; font-size:13px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
-.func-busca-item:hover { background:var(--accent-light); color:var(--accent); }
-.func-busca-item .cpf-hint { font-size:11px; color:var(--text3); }
-.func-busca-item.ja-adicionado { opacity:0.4; cursor:default; pointer-events:none; }
-.func-busca-vazio { padding:12px 14px; font-size:13px; color:var(--text3); text-align:center; }
-
-
-/* GERENCIAR SETORES */
-.setores-lista { max-height: 280px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.setor-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; font-size: 13px; }
-.setor-item + .setor-item { border-top: 1px solid var(--surface2); }
-.setor-item:hover { background: var(--bg); }
-.setor-item .setor-nome { font-weight: 500; word-break: break-word; }
-.setores-vazio { padding: 1.25rem; text-align: center; font-size: 13px; color: var(--text3); }
-
-/* USUÁRIOS (admin) */
-.pw-field { position:relative; display:flex; align-items:center; }
-.pw-field input { width:100%; padding-right:46px; }
-.pw-eye { position:absolute; right:6px; width:34px; height:34px; border:0; background:transparent; border-radius:8px; color:var(--text3); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:color .15s, background .15s; }
-.pw-eye:hover { color:var(--accent); background:var(--accent-light); }
-.pw-eye svg { width:18px; height:18px; }
-.pw-eye .pw-eye-off { display:none; }
-.pw-eye.is-on .pw-eye-on { display:none; }
-.pw-eye.is-on .pw-eye-off { display:block; }
-.badge-voce { display:inline-block; font-size:10px; font-weight:600; padding:2px 8px; border-radius:99px; background:var(--gold-light); color:var(--gold); margin-left:8px; }
-.usuarios-hint { font-size:12px; color:var(--text3); margin-top:0.75rem; }
-.table-scroll { overflow-x:auto; }
-
-@media (max-width: 768px) {
-  .sidebar { display: none; }
-  .main { margin-left: 0; padding: 1rem; }
+/* ============================================================
+   RESPONSIVO — sidebar vira barra superior compacta
+   ============================================================ */
+@media (max-width: 1100px) {
+  .main { padding: 1.5rem 1.25rem 2.5rem; }
+}
+@media (max-width: 900px) {
+  .sidebar {
+    position: sticky; top: 0; left: 0; right: 0; bottom: auto; width: 100%; height: 60px;
+    flex-direction: row; align-items: center; gap: 10px; padding: 0 12px;
+    background: var(--navy); overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  }
+  .sidebar::-webkit-scrollbar { display: none; }
+  .brand { margin: 0; padding: 0; flex-shrink: 0; gap: 0; }
+  .brand-mark { width: 34px; height: 34px; }
+  .brand-text, .nav-label { display: none; }
+  .nav-group { flex-direction: row; gap: 4px; flex-shrink: 0; }
+  .nav-item { padding: 8px 12px; gap: 8px; font-size: 13px; white-space: nowrap; }
+  .nav-item.active::before { left: 12px; right: 12px; top: auto; bottom: 0; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .sidebar-bottom { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .user-badge { padding: 0; }
+  .user-info { display: none; }
+  .btn-logout { margin: 0; width: auto; padding: 8px 10px; }
+  .main { margin-left: 0; padding: 1.25rem 1rem 2.5rem; }
   .stats-grid { grid-template-columns: 1fr; }
   .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+  .page-title { font-size: 26px; }
+  .recibo-preview { padding: 1.75rem 1.25rem; font-size: 13px; }
+  .paper-stage { padding: 1rem 0.5rem; }
+  .hist-filters input[type=text] { min-width: 0; flex: 1 1 100%; }
+  .hist-filters select { flex: 1 1 140px; }
+  .toast { right: 1rem; left: 1rem; max-width: none; bottom: 1rem; }
+}
+@media (max-width: 560px) {
+  .nav-item span:not(.nav-icon) { display: none; }
+  .nav-item { padding: 9px 11px; }
+  .btn-logout span { display: none; }
+  .action-bar .btn { flex: 1 1 100% !important; }
+  .modal, .confirm-box { padding: 1.35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page.active, .modal-overlay.open, .confirm-overlay.open, .modal-overlay.open .modal, .confirm-overlay.open .confirm-box, .func-busca-lista.open { animation: none; }
+  .stat-card, .btn, .nav-item { transition: none; }
 }
 </style>
 </head>
@@ -459,7 +617,7 @@ body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--t
 <div class="confirm-overlay" id="modal-rls">
   <div class="confirm-box" style="max-width:640px">
     <div class="confirm-title">⚙️ Não foi possível excluir — Configuração necessária</div>
-    <div class="confirm-msg" style="font-size:13px;line-height:1.7">
+    <div class="confirm-msg" style="font-size:13px;line-height:1.7;white-space:normal">
 
       <div id="rls-error-detail" style="background:#fdf0f0;border:1px solid #e8c0c0;border-radius:6px;padding:10px;font-family:monospace;font-size:11px;margin-bottom:12px;white-space:pre-wrap;color:#8b2020"></div>
 
@@ -490,35 +648,46 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
 <!-- APP -->
 <div id="app-screen">
   <nav class="sidebar">
-    <div class="sidebar-logo">Premiações</div>
-    <div class="sidebar-sub">Cartão de Todos Ceilândia</div>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.5 5.5v5.7c0 4.6 3.1 8.6 7.5 10.3 4.4-1.7 7.5-5.7 7.5-10.3V5.5L12 2.5z"/><path d="m12 7.6 1.5 3.1 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5L12 7.6z"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="sidebar-logo">Premiações</div>
+        <div class="sidebar-sub">Cartão de Todos Ceilândia</div>
+      </div>
+    </div>
 
     <div class="nav-label">Menu</div>
-    <div class="nav-item active" onclick="showPage('dashboard',this)">
-      <span class="nav-icon">◈</span> Início
-    </div>
-    <div class="nav-item" onclick="showPage('novo',this)">
-      <span class="nav-icon">✦</span> Novo Recibo
-    </div>
-    <div class="nav-item" onclick="showPage('funcionarios',this)">
-      <span class="nav-icon">&#9673;</span> Funcionários
-    </div>
-    <div class="nav-item" onclick="showPage('historico',this)">
-      <span class="nav-icon">◎</span> Histórico
-    </div>
-    <div class="nav-item" id="nav-usuarios" style="display:none" onclick="showPage('usuarios',this)">
-      <span class="nav-icon">⚙</span> Usuários
+    <div class="nav-group">
+      <div class="nav-item active" title="Início" onclick="showPage('dashboard',this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>Início</span>
+      </div>
+      <div class="nav-item" title="Novo Recibo" onclick="showPage('novo',this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg></span><span>Novo Recibo</span>
+      </div>
+      <div class="nav-item" title="Funcionários" onclick="showPage('funcionarios',this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6M18 14.8c1.8.7 3 2.4 3 5.2"/></svg></span><span>Funcionários</span>
+      </div>
+      <div class="nav-item" title="Histórico" onclick="showPage('historico',this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>Histórico</span>
+      </div>
+      <div class="nav-item" id="nav-usuarios" title="Usuários" style="display:none" onclick="showPage('usuarios',this)">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.6 7.5 10 4.4-1.4 7.5-5.4 7.5-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span>Usuários</span>
+      </div>
     </div>
 
     <div class="sidebar-bottom">
       <div class="user-badge">
         <div class="user-avatar" id="user-initials">?</div>
-        <div>
+        <div class="user-info">
           <div class="user-name" id="user-name-display">–</div>
           <div class="user-role">Administrador</div>
         </div>
       </div>
-      <button class="btn-logout" onclick="logout()">Sair</button>
+      <button class="btn-logout" onclick="logout()" title="Sair">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg><span>Sair</span>
+      </button>
     </div>
   </nav>
 
@@ -532,23 +701,32 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
       </div>
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-label">Total de recibos</div>
-          <div class="stat-value" id="stat-total">–</div>
-          <div class="stat-sub">Todos os setores</div>
+          <div class="stat-icon green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Total de recibos</div>
+            <div class="stat-value" id="stat-total">–</div>
+            <div class="stat-sub">Todos os setores</div>
+          </div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Mês atual</div>
-          <div class="stat-value" id="stat-mes">–</div>
-          <div class="stat-sub" id="stat-mes-label">–</div>
+          <div class="stat-icon blue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Mês atual</div>
+            <div class="stat-value" id="stat-mes">–</div>
+            <div class="stat-sub" id="stat-mes-label">–</div>
+          </div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Valor total pago</div>
-          <div class="stat-value" id="stat-valor">–</div>
-          <div class="stat-sub">Soma de premiações</div>
+          <div class="stat-icon gold" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="3"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-label">Valor total pago</div>
+            <div class="stat-value" id="stat-valor">–</div>
+            <div class="stat-sub">Soma de premiações</div>
+          </div>
         </div>
       </div>
-      <div class="card">
-        <div class="card-title">Últimos recibos</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="card-title" style="padding:1.25rem 1.5rem 0">Últimos recibos</div>
         <div id="dash-recentes"></div>
       </div>
     </div>
@@ -561,7 +739,7 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
       </div>
 
       <div class="card" style="margin-bottom:1rem">
-        <div class="card-title">Dados do período</div>
+        <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>Dados do período</div>
         <div class="form-grid-3">
           <div class="field">
             <label>Setor</label>
@@ -569,7 +747,7 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
           </div>
           <div class="field">
             <label>Mês de referência</label>
-            <select id="f-mes-ref">
+            <select id="f-mes-ref" onchange="atualizarPreview()">
               <option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option>
               <option>ABRIL</option><option>MAIO</option><option>JUNHO</option>
               <option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option>
@@ -582,31 +760,31 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
           </div>
         </div>
         <div class="form-grid-3">
-          <div class="field">
+          <div class="field" style="margin-bottom:0">
             <label>Dia do recibo</label>
-            <input type="number" id="f-dia" value="10" min="1" max="31"/>
+            <input type="number" id="f-dia" value="10" min="1" max="31" oninput="atualizarPreview()"/>
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:0">
             <label>Mês do recibo</label>
-            <select id="f-mes-recibo">
+            <select id="f-mes-recibo" onchange="atualizarPreview()">
               <option>JANEIRO</option><option>FEVEREIRO</option><option>MARÇO</option>
               <option>ABRIL</option><option>MAIO</option><option>JUNHO</option>
               <option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option>
               <option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:0">
             <label>Ano do recibo</label>
-            <input type="number" id="f-ano-recibo" value="2026"/>
+            <input type="number" id="f-ano-recibo" value="2026" oninput="atualizarPreview()"/>
           </div>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:1rem">
-        <div class="card-title">Selecionar funcionários</div>
+        <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6M18 14.8c1.8.7 3 2.4 3 5.2"/></svg>Selecionar funcionários</div>
         <div style="display:flex;gap:10px;margin-bottom:1rem;align-items:flex-start">
           <div class="func-busca-wrap">
-            <input type="text" id="f-func-busca" placeholder="🔍 Digite o nome ou CPF para buscar..." autocomplete="off"
+            <input type="text" id="f-func-busca" placeholder="Digite o nome ou CPF para buscar..." autocomplete="off"
               oninput="filtrarListaFunc()"
               onfocus="abrirListaFunc()"
               onblur="setTimeout(fecharListaFunc, 180)"
@@ -615,31 +793,41 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
           </div>
         </div>
         <div id="func-loading" class="loading" style="display:none"><div class="spinner"></div> Carregando...</div>
+        <div style="overflow-x:auto">
         <table class="func-table" id="func-table-el">
           <thead>
             <tr>
               <th>Nome</th>
               <th>CPF</th>
-              <th style="width:160px">Valor (R$) ✎</th>
-              <th></th>
+              <th style="width:170px">Valor (R$) ✎</th>
+              <th style="width:56px"></th>
             </tr>
           </thead>
           <tbody id="func-body"></tbody>
         </table>
+        </div>
         <div id="func-empty" style="text-align:center;padding:2rem;color:var(--text3);font-size:13px;display:none">
           Nenhum funcionário adicionado ainda. Use o seletor acima.
         </div>
       </div>
 
       <div class="card" style="margin-bottom:1rem">
-        <div class="card-title">Pré-visualização (primeiro recibo)</div>
-        <div class="recibo-preview" id="preview-box">Preencha os dados acima...</div>
+        <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>Pré-visualização (primeiro recibo)</div>
+        <div class="paper-stage">
+          <div class="recibo-preview" id="preview-box">Preencha os dados acima...</div>
+        </div>
       </div>
 
-      <div style="display:flex;gap:12px">
-        <button class="btn btn-primary" onclick="confirmarSalvar('excel')" style="flex:1">Salvar e baixar Excel</button>
-        <button class="btn btn-gold" onclick="confirmarSalvar('pdf')" style="flex:1">Salvar e baixar PDF</button>
-        <button class="btn btn-outline btn-sm" onclick="limparFormulario()" title="Limpar formulário" style="padding:10px 14px">✕ Limpar</button>
+      <div class="action-bar">
+        <button class="btn btn-primary" onclick="confirmarSalvar('excel')" style="flex:1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          Salvar e baixar Excel
+        </button>
+        <button class="btn btn-gold" onclick="confirmarSalvar('pdf')" style="flex:1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
+          Salvar e baixar PDF
+        </button>
+        <button class="btn btn-outline btn-sm" onclick="limparFormulario()" title="Limpar formulário" style="padding:10px 16px">✕ Limpar</button>
       </div>
     </div>
 
@@ -647,11 +835,17 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
     <!-- FUNCIONARIOS -->
     <div class="page" id="page-funcionarios">
       <div class="page-header">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div class="page-header-row">
           <div><div class="page-title">Funcionários</div><div class="page-sub">Cadastre uma vez, use todo mês</div></div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button class="btn btn-outline btn-sm" onclick="abrirModalSetores()">+ Gerenciar Setores</button>
-            <button class="btn btn-green" onclick="abrirModal()">+ Novo funcionário</button>
+          <div class="header-actions">
+            <button class="btn btn-outline" onclick="abrirModalSetores()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+              Gerenciar Setores
+            </button>
+            <button class="btn btn-green" onclick="abrirModal()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Novo funcionário
+            </button>
           </div>
         </div>
       </div>
@@ -682,7 +876,7 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
           <option>JULHO</option><option>AGOSTO</option><option>SETEMBRO</option>
           <option>OUTUBRO</option><option>NOVEMBRO</option><option>DEZEMBRO</option>
         </select>
-        <button class="btn btn-gold btn-sm" id="btn-reimprimir-sel" onclick="reimprimirSelecionados()" style="display:none;white-space:nowrap">⎙ PDF Selecionados (<span id="qtd-sel">0</span>)</button>
+        <button class="btn btn-gold btn-sm" id="btn-reimprimir-sel" onclick="reimprimirSelecionados()" style="display:none;white-space:nowrap;height:40px">⎙ PDF Selecionados (<span id="qtd-sel">0</span>)</button>
       </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div id="hist-content">
@@ -699,7 +893,7 @@ CREATE POLICY "del_funcionarios" ON funcionarios_cadastro
       </div>
 
       <div class="card" style="margin-bottom:1rem">
-        <div class="card-title">Cadastrar novo usuário</div>
+        <div class="card-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 20c0-3.4 2.9-5.6 6.5-5.6"/><path d="M18 14v6M15 17h6"/></svg>Cadastrar novo usuário</div>
         <div class="form-grid-2">
           <div class="field">
             <label for="u-email">E-mail</label>
